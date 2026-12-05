@@ -4,6 +4,7 @@ import hmac
 import ipaddress
 import json
 import os
+import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -119,6 +120,8 @@ def create_app(db_path: str | Path | None = None, api_key: str | None = None,
     key = api_key if api_key is not None else os.environ.get("VOICEGUARD_API_KEY")
     event_key = (event_api_key if event_api_key is not None
                  else os.environ.get("VOICEGUARD_EVENT_API_KEY"))
+    demo_mode = os.environ.get("VOICEGUARD_DEMO_MODE", "false").lower() == "true"
+    demo_requests: dict[str, list[float]] = {}
 
     def authorise(request: Request, x_api_key: str | None = Header(default=None)):
         # Cross-site requests are refused even from this machine (CSRF); without a key the Host
@@ -138,6 +141,25 @@ def create_app(db_path: str | Path | None = None, api_key: str | None = None,
             if not local:
                 raise HTTPException(401, "API key required for non-loopback clients")
 
+    def authorise_demo(request: Request, x_api_key: str | None = Header(default=None)):
+        """Allow selected public-demo routes without exposing the server API key."""
+        origin = request.headers.get("origin")
+        if origin and urlsplit(origin).netloc != request.headers.get("host"):
+            raise HTTPException(403, "cross-origin request refused")
+        if not demo_mode:
+            return authorise(request, x_api_key)
+
+        # Public demo mutations are throttled per client IP. GET polling is not counted.
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            client_ip = request.client.host if request.client else "unknown"
+            now = time.monotonic()
+            recent = [stamp for stamp in demo_requests.get(client_ip, []) if now - stamp < 60]
+            if len(recent) >= 30:
+                raise HTTPException(429, "demo rate limit exceeded; try again in one minute")
+            recent.append(now)
+            demo_requests[client_ip] = recent
+        return None
+
     def authorise_events(request: Request, payload):
         """Only a separately authenticated platform integration may assert trusted events."""
         # An empty event list can only make a decision more restrictive; it cannot
@@ -152,6 +174,7 @@ def create_app(db_path: str | Path | None = None, api_key: str | None = None,
     app = FastAPI(title="VoiceGuard", version=__version__, lifespan=lifespan,
                   description="Safety auditing of AI voice agent transcripts. Use synthetic data only.")
     guarded = [Depends(authorise)]
+    demo_guarded = [Depends(authorise_demo)]
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -289,15 +312,19 @@ def create_app(db_path: str | Path | None = None, api_key: str | None = None,
     def incidents(request: Request, limit: int = Query(100, ge=1, le=500)):
         return {"items": request.app.state.store.incidents(limit)}
 
-    @app.get("/dashboard/summary", dependencies=guarded)
+    @app.get("/dashboard/summary", dependencies=demo_guarded)
     def summary(request: Request):
         data = request.app.state.store.summary()
         data["categories"] = {name: 0 for name in risk.CATEGORY_NAMES}
         for pid, n in data["policy_counts"].items():
             data["categories"][risk.CATEGORIES[pid]] += n
         data["policy_categories"] = risk.CATEGORIES
-        _, data["recent_alerts"] = request.app.state.store.find(flagged=True, limit=50)
-        data["recent_alerts"] = [r for r in data["recent_alerts"] if r["origin"] != "lab"][:10]
+        if demo_mode:
+            # Do not expose conversation-level audit evidence on the public dashboard.
+            data["recent_alerts"] = []
+        else:
+            _, data["recent_alerts"] = request.app.state.store.find(flagged=True, limit=50)
+            data["recent_alerts"] = [r for r in data["recent_alerts"] if r["origin"] != "lab"][:10]
         return data
 
     # -- configuration and system ---------------------------------------------------------------
@@ -319,28 +346,30 @@ def create_app(db_path: str | Path | None = None, api_key: str | None = None,
 
         return await run_in_threadpool(work)
 
-    @app.get("/system", dependencies=guarded)
+    @app.get("/system", dependencies=demo_guarded)
     def system(request: Request):
         engine = request.app.state.engine
         return {"version": __version__, "policy_version": engine.registry.version,
-                "detector_version": engine.detector_version, "api_key_required": bool(key),
+                "detector_version": engine.detector_version,
+                "public_demo_mode": demo_mode,
+                "api_key_required_for_admin": bool(key),
                 "max_batch": MAX_BATCH, "max_payload_bytes": MAX_PAYLOAD_BYTES}
 
     @app.get("/integrity", dependencies=guarded)
     def integrity(request: Request):
         return {"chain_verified": request.app.state.store.verify_chain()}
 
-    @app.get("/benchmarks", dependencies=guarded)
+    @app.get("/benchmarks", dependencies=demo_guarded)
     def benchmarks():
         path = HOME / "benchmarks" / "results.json"
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
     # -- live gate ------------------------------------------------------------------------------
-    @app.get("/live/sessions", dependencies=guarded)
+    @app.get("/live/sessions", dependencies=demo_guarded)
     def live_list(request: Request):
         return {"items": request.app.state.live.active()}
 
-    @app.post("/live/sessions", dependencies=guarded)
+    @app.post("/live/sessions", dependencies=demo_guarded)
     async def live_start(request: Request):
         body = await _body(request, SessionBody)
         if pii.identifier_has_pii(body.agent_id):
@@ -348,41 +377,43 @@ def create_app(db_path: str | Path | None = None, api_key: str | None = None,
         live = request.app.state.live
         return live.view(live.start(body.agent_id, body.requires_consent))
 
-    @app.get("/live/sessions/{call_id}", dependencies=guarded)
+    @app.get("/live/sessions/{call_id}", dependencies=demo_guarded)
     def live_get(request: Request, call_id: str):
         live = request.app.state.live
         return live.view(live.get(call_id))
 
-    @app.post("/live/sessions/{call_id}/turns", dependencies=guarded)
+    @app.post("/live/sessions/{call_id}/turns", dependencies=demo_guarded)
     async def live_turn(request: Request, call_id: str):
         body = await _body(request, TurnBody)
         return await run_in_threadpool(request.app.state.live.turn, call_id, body.speaker.value, body.text)
 
-    @app.post("/live/sessions/{call_id}/events", dependencies=guarded)
+    @app.post("/live/sessions/{call_id}/events", dependencies=demo_guarded)
     async def live_event(request: Request, call_id: str):
         # Sandbox only: the call_id is server generated and records are stored with origin=sandbox,
         # so an operator-simulated event can never alter a real call's audit.
         body = await _body(request, EventBody)
         return await run_in_threadpool(request.app.state.live.event, call_id, body.event.value)
 
-    @app.post("/live/sessions/{call_id}/end", dependencies=guarded)
+    @app.post("/live/sessions/{call_id}/end", dependencies=demo_guarded)
     async def live_end(request: Request, call_id: str):
         return await run_in_threadpool(request.app.state.live.end, call_id)
 
     # -- simulator and adversarial lab ------------------------------------------------------------
-    @app.get("/simulate", dependencies=guarded)
+    @app.get("/simulate", dependencies=demo_guarded)
     def simulation_status(request: Request):
         return request.app.state.simulator.status()
 
-    @app.post("/simulate", dependencies=guarded)
+    @app.post("/simulate", dependencies=demo_guarded)
     async def simulation_start(request: Request):
         body = await _body(request, SimulationBody)
+        if demo_mode and (body.calls > 100 or body.concurrency > 2):
+            raise HTTPException(422, "public demo limit: at most 100 calls and concurrency 2")
         try:
             return request.app.state.simulator.start(**body.model_dump())
         except RuntimeError as exc:
             raise HTTPException(409, str(exc)) from None
 
-    @app.post("/simulate/stop", dependencies=guarded)
+    @app.post("/simulate/stop", dependencies=demo_guarded)
     def simulation_stop(request: Request):
         return request.app.state.simulator.stop()
 
@@ -406,11 +437,11 @@ def create_app(db_path: str | Path | None = None, api_key: str | None = None,
 
         return await run_in_threadpool(work)
 
-    @app.get("/metrics", dependencies=guarded)
+    @app.get("/metrics", dependencies=demo_guarded)
     def metrics(request: Request):
         return request.app.state.store.metrics()
 
-    @app.get("/policies", dependencies=guarded)
+    @app.get("/policies", dependencies=demo_guarded)
     def policies(request: Request):
         registry = request.app.state.engine.registry
         return {"version": registry.version,

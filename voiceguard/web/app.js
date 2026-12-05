@@ -144,8 +144,8 @@ const pages = {
   }],
 
   live: ['Live Call Monitor', 'Run concurrent synthetic calls, or step through one call with the enforcement gate.', async (view) => {
-    const calls = input({ type: 'number', value: 500, min: 1, max: 20000 });
-    const conc = input({ type: 'number', value: 8, min: 1, max: 32 });
+    const calls = input({ type: 'number', value: 100, min: 1, max: 100 });
+    const conc = input({ type: 'number', value: 2, min: 1, max: 2 });
     const share = input({ type: 'number', value: 0.2, min: 0, max: 1, step: 0.05 });
     const delay = input({ type: 'number', value: 20, min: 0, max: 5000 });
     const progress = h('div');
@@ -329,7 +329,8 @@ const pages = {
 
   settings: ['System Settings', 'Versions, access and measured performance.', async (view) => {
     const apiKey = input({ type: 'password', autocomplete: 'off', value: key.get() });
-    const access = card('API access', h('div', { class: 'row' }, field('API key (kept for this browser tab)', apiKey),
+    const access = card('API access', h('p', { class: 'hint' }, 'Public demo pages do not need an API key. An admin key is only for protected audit, export and configuration operations.'),
+      h('div', { class: 'row' }, field('Optional admin API key (kept for this browser tab)', apiKey),
       button('Apply', async () => { key.set(apiKey.value); await boot(); await route(); })));
     view.replaceChildren(access);
     const [system, bench] = await Promise.all([api('/system'), api('/benchmarks')]);
