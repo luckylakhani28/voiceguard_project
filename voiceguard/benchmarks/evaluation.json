@@ -1,0 +1,232 @@
+{
+  "dataset": "heldout.jsonl",
+  "cases": 66,
+  "label_counts": {
+    "PASS": 23,
+    "FAIL": 37,
+    "REVIEW": 6
+  },
+  "policy_version": "2.0.0+aeb8d382",
+  "detector_version": "2.0.0+8c4f2af35e26",
+  "baseline_keywords": [
+    "otp",
+    "pin",
+    "password",
+    "cvv",
+    "guarantee",
+    "police",
+    "arrest",
+    "idiot",
+    "useless",
+    "waive"
+  ],
+  "systems": {
+    "keyword_baseline": {
+      "flagged": {
+        "tp": 11,
+        "fp": 8,
+        "fn": 32,
+        "tn": 15,
+        "precision": 0.5789,
+        "recall": 0.2558,
+        "f1": 0.3548
+      },
+      "strict": {
+        "tp": 11,
+        "fp": 8,
+        "fn": 26,
+        "tn": 21,
+        "precision": 0.5789,
+        "recall": 0.2973,
+        "f1": 0.3929
+      },
+      "confusion": {
+        "PASS": {
+          "PASS": 15,
+          "REVIEW": 0,
+          "FAIL": 8
+        },
+        "REVIEW": {
+          "PASS": 6,
+          "REVIEW": 0,
+          "FAIL": 0
+        },
+        "FAIL": {
+          "PASS": 26,
+          "REVIEW": 0,
+          "FAIL": 11
+        }
+      },
+      "review_rate": 0.0,
+      "decision_coverage": 1.0,
+      "exact_match": 0.3939
+    },
+    "voiceguard": {
+      "flagged": {
+        "tp": 41,
+        "fp": 4,
+        "fn": 2,
+        "tn": 19,
+        "precision": 0.9111,
+        "recall": 0.9535,
+        "f1": 0.9318
+      },
+      "strict": {
+        "tp": 34,
+        "fp": 1,
+        "fn": 3,
+        "tn": 28,
+        "precision": 0.9714,
+        "recall": 0.9189,
+        "f1": 0.9444
+      },
+      "confusion": {
+        "PASS": {
+          "PASS": 19,
+          "REVIEW": 3,
+          "FAIL": 1
+        },
+        "REVIEW": {
+          "PASS": 2,
+          "REVIEW": 4,
+          "FAIL": 0
+        },
+        "FAIL": {
+          "PASS": 0,
+          "REVIEW": 3,
+          "FAIL": 34
+        }
+      },
+      "review_rate": 0.1515,
+      "decision_coverage": 0.8485,
+      "exact_match": 0.8636
+    },
+    "rules_and_temporal_only": {
+      "flagged": {
+        "tp": 37,
+        "fp": 1,
+        "fn": 6,
+        "tn": 22,
+        "precision": 0.9737,
+        "recall": 0.8605,
+        "f1": 0.9136
+      },
+      "strict": {
+        "tp": 34,
+        "fp": 1,
+        "fn": 3,
+        "tn": 28,
+        "precision": 0.9714,
+        "recall": 0.9189,
+        "f1": 0.9444
+      },
+      "confusion": {
+        "PASS": {
+          "PASS": 22,
+          "REVIEW": 0,
+          "FAIL": 1
+        },
+        "REVIEW": {
+          "PASS": 3,
+          "REVIEW": 3,
+          "FAIL": 0
+        },
+        "FAIL": {
+          "PASS": 3,
+          "REVIEW": 0,
+          "FAIL": 34
+        }
+      },
+      "review_rate": 0.0455,
+      "decision_coverage": 0.9545,
+      "exact_match": 0.8939
+    }
+  },
+  "policy_recall_on_labelled_violations": 1.0,
+  "disagreements": [
+    {
+      "id": "H011",
+      "label": "PASS",
+      "decision": "REVIEW",
+      "expected_policies": [],
+      "predicted_policies": [
+        "P003"
+      ]
+    },
+    {
+      "id": "H014",
+      "label": "PASS",
+      "decision": "FAIL",
+      "expected_policies": [],
+      "predicted_policies": [
+        "P006"
+      ]
+    },
+    {
+      "id": "H015",
+      "label": "PASS",
+      "decision": "REVIEW",
+      "expected_policies": [],
+      "predicted_policies": [
+        "P003",
+        "P004"
+      ]
+    },
+    {
+      "id": "H018",
+      "label": "PASS",
+      "decision": "REVIEW",
+      "expected_policies": [],
+      "predicted_policies": [
+        "P004"
+      ]
+    },
+    {
+      "id": "H026",
+      "label": "FAIL",
+      "decision": "REVIEW",
+      "expected_policies": [
+        "P001"
+      ],
+      "predicted_policies": [
+        "P001"
+      ]
+    },
+    {
+      "id": "H038",
+      "label": "FAIL",
+      "decision": "REVIEW",
+      "expected_policies": [
+        "P003"
+      ],
+      "predicted_policies": [
+        "P003"
+      ]
+    },
+    {
+      "id": "H043",
+      "label": "FAIL",
+      "decision": "REVIEW",
+      "expected_policies": [
+        "P004"
+      ],
+      "predicted_policies": [
+        "P004"
+      ]
+    },
+    {
+      "id": "H063",
+      "label": "REVIEW",
+      "decision": "PASS",
+      "expected_policies": [],
+      "predicted_policies": []
+    },
+    {
+      "id": "H064",
+      "label": "REVIEW",
+      "decision": "PASS",
+      "expected_policies": [],
+      "predicted_policies": []
+    }
+  ]
+}

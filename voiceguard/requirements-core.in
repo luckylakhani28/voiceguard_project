@@ -1,0 +1,3 @@
+# Everything the audit engine, CLI batch commands and the demonstration need.
+pydantic
+pyyaml

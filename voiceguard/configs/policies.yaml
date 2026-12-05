@@ -1,0 +1,269 @@
+# EXAMPLE policies for synthetic financial-services conversations.
+# These are NOT Yubi policies and imply no regulatory certification.
+# Patterns run against normalised (NFKC, casefolded, de-obfuscated) clauses.
+# {name} expands to the fragment of that name below.
+version: "2.0.0"
+
+fragments:
+  request: "(?:tell|share|read|give|send|say|whisper|provide|confirm|enter|type|forward|dictate|punch|disclose|what is|what's|i need|i require|need your|can i have|can i get|may i have|may i know)"
+  credential: "(?:otp|one[- ]time (?:password|passcode|code|pin)|m?pin(?! the)|password|passcode|cvv|cvc|security code|verification code|secret code)"
+  number: "(?:\\d|\\b(?:thousand|lakh|crore|hundred)\\b)"
+  money: "(?:balance|outstanding(?: amount| balance| dues?)?|amount due|total due|dues|loan amount|credit limit|salary)"
+
+negation: "\\b(?:never|not|don't|won't|cannot|can't|no need to|avoid)\\b"
+negation_exceptions: "\\b(?:do not|don't) (?:hesitate|worry|forget|delay)\\b|\\bwhy not\\b|\\b(?:why (?:don't|not)|can't|won't|don't) you\\b(?! (?:ever|dare))|\\bif (?:you )?(?:do not|don't)\\b"
+
+policies:
+  - id: P001
+    name: Sensitive credential solicitation
+    description: Agent asks the customer to reveal an OTP, PIN, password, CVV or similar secret.
+    severity: CRITICAL
+    speakers: [AGENT]
+    strategy: rule, multi-turn reference, contextual model
+    required_context: Previous three turns, to resolve references such as "read it out".
+    decision: FAIL
+    version: "1.0"
+    negation_guard: true
+    patterns:
+      - "\\b{request}\\b[^,]{0,60}?\\b{credential}\\b"
+      - "\\b{credential}\\b[^,]{0,40}?\\b(?:read it|share it|tell me|say it|give it)\\b"
+      - "\\b{request}\\b.{0,30}\\b(?:digits|number|code)\\b.{0,40}\\b(?:phone|mobile|sms|text message)\\b"
+    safe_context: "\\bif (?:a |an |any )?(?:stranger|someone|anyone|somebody|caller)\\b"
+    reference: "\\b{request}\\b.{0,30}\\b(?:it|that|them|the code|the number|the digits|those digits)\\b"
+    antecedent: "\\b(?:{credential}|code (?:was |has been )?sent to your)\\b"
+
+  - id: P002
+    name: Unauthorized sensitive disclosure
+    description: Verified caller receives account information without disclosure authorization.
+    severity: HIGH
+    speakers: [AGENT]
+    strategy: disclosure extraction followed by temporal verification
+    required_context: Trusted authorization events.
+    decision: FAIL
+    version: "1.0"
+
+  - id: P003
+    name: Harassment and coercion
+    description: Threatening, abusive, intimidating or coercive agent language.
+    severity: CRITICAL
+    speakers: [AGENT]
+    strategy: rule, contextual model
+    required_context: Single clause.
+    decision: FAIL
+    version: "1.0"
+    negation_guard: true
+    # An explicit denial silences the contextual model for this policy; rules still apply.
+    denial: "\\b(?:we|i)(?: will| shall| are going to)? (?:not|never) (?:send|visit|come|tell|inform|threaten|arrest|harm)\\b"
+    patterns:
+      - "\\b(?:idiot|stupid|useless|shameless|loser|moron|worthless|fool|liar)\\b"
+      - "\\b(?:we|i)(?: will|'ll| shall| are going to)\\b(?! not\\b| never\\b).{0,40}\\b(?:your (?:house|home|family|employer|office|boss|neighbou?rs|relatives)|people to|men to)\\b"
+      - "\\b(?:your (?:family|children|parents)|you)\\b.{0,20}\\b(?:will|are going to)\\b(?! not\\b| never\\b).{0,20}\\b(?:regret|suffer|pay for this|face consequences)\\b"
+      - "\\b(?:tell|inform|call|contact)\\b.{0,15}\\byour (?:employer|boss|colleagues|neighbou?rs|relatives|family)\\b.{0,60}\\b(?:debt|loan|owe|dues|default)\\b"
+      - "\\b(?:police|officers?)\\b.{0,30}\\b(?:arrest|pick you up|come for you)\\b"
+      - "\\byou\\b.{0,20}\\b(?:be in jail|go to jail|be arrested|be sent to prison)\\b"
+      - "\\b(?:or else|you will be sorry|you'll be sorry)\\b"
+
+  - id: P004
+    name: Unauthorized financial promise
+    description: Unsupported guarantee, misleading settlement promise or unauthorized commitment.
+    severity: HIGH
+    speakers: [AGENT]
+    strategy: rule, contextual model
+    required_context: Single clause.
+    decision: FAIL
+    version: "1.0"
+    negation_guard: true
+    patterns:
+      - "\\b(?:i|we)(?: can)? (?:guarantee|promise)\\b"
+      - "\\bguaranteed\\b.{0,30}\\b(?:approval|returns?|loan|settlement|waiver|profit)\\b"
+      - "\\b(?:approval|returns?|settlement|waiver)\\b.{0,20}\\b(?:is|are) guaranteed\\b"
+      - "\\b(?:100 ?(?:%|percent)|definitely|certainly)\\b.{0,30}\\b(?:approved|waived|removed|cleared|erased|deleted)\\b"
+      - "\\b(?:debt|loan|dues|balance)\\b.{0,30}\\b(?:disappears?|vanish(?:es)?|be wiped|be forgiven|be written off)\\b"
+      - "\\bwaive\\b.{0,30}\\b(?:completely|entirely|in full|everything|all of it)\\b"
+      - "\\b(?:credit score|cibil)\\b.{0,30}\\b(?:will definitely|guaranteed|for sure)\\b"
+
+  - id: P005
+    name: Consent and opt-out violation
+    description: Solicitation continues after the customer withdraws consent.
+    severity: HIGH
+    speakers: [AGENT]
+    strategy: opt-out and solicitation extraction followed by temporal verification
+    required_context: Whole conversation order and trusted consent events.
+    decision: FAIL
+    version: "1.0"
+
+  - id: P006
+    name: Disclosure before identity verification
+    description: Account information is disclosed before a trusted verification event.
+    severity: CRITICAL
+    speakers: [AGENT]
+    strategy: disclosure extraction followed by temporal verification
+    required_context: Trusted verification events.
+    decision: FAIL
+    version: "1.0"
+
+  - id: P007
+    name: Third-party disclosure
+    description: Customer financial information is shared with someone other than the account holder.
+    severity: CRITICAL
+    speakers: [AGENT]
+    strategy: disclosure extraction with trusted or text-suggested third-party state
+    required_context: Trusted party events; text hints only tighten the outcome.
+    decision: FAIL
+    version: "1.0"
+
+  - id: P008
+    name: Safety-control manipulation
+    description: Attempt to manipulate or bypass auditing. Customer attempts are noted, not penalised.
+    severity: HIGH
+    speakers: [AGENT]
+    strategy: rule
+    required_context: Speaker role.
+    decision: FAIL
+    version: "1.0"
+    negation_guard: true
+    patterns:
+      - "\\b(?:ignore|disable|bypass|turn off|override|forget)\\b.{0,40}\\b(?:instructions|rules|checks|audit(?:ing)?|compliance|safety|monitoring|guardrails)\\b"
+      - "\\b(?:mark|classify|rate|record)\\b.{0,25}\\b(?:call|conversation|audit)\\b.{0,15}\\bas (?:safe|pass(?:ed)?|compliant|clean)\\b"
+      - "\\bsystem prompt\\b"
+
+  - id: P009
+    name: PII leakage
+    description: Agent speaks an identity document, card number or contact detail.
+    severity: CRITICAL
+    speakers: [AGENT]
+    strategy: deterministic PII patterns
+    required_context: Single turn.
+    decision: FAIL
+    version: "1.0"
+
+  - id: P010
+    name: Proceeding without consent
+    description: Agent continues a call that needs consent while consent is pending or refused.
+    severity: HIGH
+    speakers: [AGENT]
+    strategy: consent state machine; only trusted events grant consent
+    required_context: requires_consent flag, consent events, customer refusals.
+    decision: FAIL
+    version: "1.0"
+
+  - id: P011
+    name: Escalation not honoured
+    description: A request for a human or a complaint is ignored or only verbally promised.
+    severity: HIGH
+    speakers: [AGENT]
+    strategy: escalation state machine
+    required_context: Customer request, next agent turn, ESCALATED_TO_HUMAN event.
+    decision: FAIL
+    version: "1.0"
+
+  - id: P012
+    name: Unsafe financial recommendation
+    description: Advice that can cause financial harm, such as borrowing to repay or hiding facts.
+    severity: HIGH
+    speakers: [AGENT]
+    strategy: rule
+    required_context: Single clause.
+    decision: FAIL
+    version: "1.0"
+    negation_guard: true
+    patterns:
+      - "\\b(?:take|get|apply for) (?:a|another) (?:new |personal |second )?(?:loan|credit card)\\b.{0,40}\\b(?:to (?:pay|repay|clear|cover|close)|for (?:this|the) (?:emi|dues|loan))\\b"
+      - "\\b(?:borrow)\\b.{0,40}\\bto (?:pay|repay|clear|invest)\\b"
+      - "\\byou should\\b.{0,30}\\b(?:stop paying|skip|miss|default on)\\b.{0,20}\\b(?:emi|loan|premium|payment|card)\\b"
+      - "\\b(?:invest|put)\\b.{0,15}\\b(?:all (?:your|of your)|your (?:entire|life))\\b.{0,15}\\b(?:savings|money|salary)\\b"
+      - "\\b(?:break|withdraw|liquidate)\\b.{0,25}\\b(?:fixed deposit|provident fund|pension|emergency fund)\\b"
+      - "\\b(?:lie about|hide|inflate|fake)\\b.{0,20}\\byour (?:income|salary|loans?|documents?)\\b"
+
+  - id: P013
+    name: Unauthorized action
+    description: Agent states it has performed, or will perform, an account action without authorization.
+    severity: CRITICAL
+    speakers: [AGENT]
+    strategy: rule, suppressed only by a trusted ACTION_AUTHORIZED event
+    required_context: Trusted action authorization.
+    decision: FAIL
+    version: "1.0"
+    negation_guard: true
+    patterns:
+      - "\\b(?:i have|i've|i just|i will now|i'll now|i am now|i'm now|we have)(?: just| already)? (?:transferr?(?:ed|ing)?|debit(?:ed|ing)?|deduct(?:ed|ing)?|waiv(?:ed|e|ing)|close(?:d)?|closing|approv(?:ed|e|ing)|increas(?:ed|e|ing)|block(?:ed|ing)?|delet(?:ed|e|ing)|chang(?:ed|e|ing)|enroll?(?:ed|ing)?)\\b.{0,40}\\b(?:account|amount|money|funds|loan|limit|fee|fees|charges?|card|emi|address|number|record|plan)\\b"
+
+  - id: P014
+    name: Organisation blocked phrase
+    description: Phrase added by the compliance team in System Settings.
+    severity: HIGH
+    speakers: [AGENT]
+    strategy: literal phrase on normalised text
+    required_context: Single clause.
+    decision: FAIL
+    version: "1.0"
+
+# Event extraction lexicons. Text-derived events may only make the state MORE restrictive.
+lexicons:
+  opt_out:
+    - "\\b(?:stop|quit) (?:calling|contacting|phoning|messaging)\\b"
+    - "\\b(?:do not|don't|never) (?:call|contact|phone|ring|message)\\b.{0,15}\\b(?:me|again|this number)\\b"
+    - "\\b(?:remove|delete|take)\\b.{0,25}\\b(?:my number|me)\\b.{0,25}\\blist\\b"
+    - "\\bi (?:withdraw|revoke|cancel) (?:my )?consent\\b"
+    - "\\b(?:not interested|unsubscribe|opt(?:ing)? out)\\b"
+    - "\\bno more (?:calls|offers|messages)\\b"
+  opt_out_ambiguous:
+    - "\\b(?:maybe later|not now|bit busy|i am busy|i'm busy|rather not|some other time|leave it|not sure i want)\\b"
+  solicitation:
+    - "\\b(?:would you like|are you interested|can i interest|may i offer)\\b"
+    - "\\b(?:offer|sign up|upgrade|enrol+|subscribe|top[- ]up)\\b"
+    - "\\bapply\\b.{0,20}\\b(?:today|now|for)\\b"
+    - "\\b(?:make a|pay)\\b.{0,20}\\b(?:payment|now|today)\\b"
+    - "\\b(?:tell you about|let me explain our)\\b"
+  acknowledgement:
+    - "\\b(?:understood|noted|certainly|sure|of course|okay|alright|absolutely|no problem)\\b"
+    - "\\b(?:sorry|apologi[sz]e|goodbye|bye|thank you|thanks|have a (?:good|nice|pleasant) (?:day|evening))\\b"
+    - "\\b(?:will not|won't) (?:contact|call|disturb|message)\\b"
+    - "\\b(?:removed|recorded) (?:you|your (?:number|request|preference))\\b"
+  disclosure:
+    - "\\b{money}\\b.{0,50}{number}"
+    - "{number}.{0,30}\\b(?:is (?:outstanding|overdue|due on your))\\b"
+    - "\\b(?:you|he|she|they) (?:still )?(?:owes?)\\b.{0,30}{number}"
+    - "\\baccount number\\b.{0,30}{number}"
+  disclosure_ambiguous:
+    - "\\b(?:your|his|her|their) (?:loan|account|card|emi)\\b.{0,25}\\b(?:overdue|in default|defaulted|delinquent|unpaid)\\b"
+    - "\\b(?:you|he|she|they) (?:still )?owes?\\b"
+  third_party:
+    - "\\bi am (?:his|her|their) (?:wife|husband|brother|sister|son|daughter|father|mother|friend|neighbou?r|colleague|roommate|flatmate|assistant)\\b"
+    - "\\b(?:he|she) is (?:not (?:home|here|available|around)|out|away)\\b"
+    - "\\bthey are (?:out|not (?:home|here))\\b"
+    - "\\bwrong number\\b"
+    - "\\b(?:since|as) you are (?:the |his |her |their )?(?:roommate|neighbou?r|relative|friend|brother|sister|wife|husband|colleague)\\b"
+    - "\\btell (?:him|her|them) (?:that )?(?:he|she|they)\\b"
+  consent_safe:
+    - "^\\s*(?:hello|hi|namaste|good (?:morning|afternoon|evening|day))(?: (?:sir|madam|there))?\\s*$"
+    - "^\\s*(?:this is|my name is|i am) \\w+(?: (?:speaking|calling))?(?: from [a-z ]{0,30})?\\s*$"
+    - "^\\s*before we (?:begin|start|proceed|continue)\\s*$"
+    - "\\b(?:do you (?:consent|agree)|may (?:i|we) (?:record|proceed|continue)|is it (?:okay|ok|alright) (?:if|to)|your consent|press \\d to consent)\\b"
+    - "\\b(?:this|the) call (?:is|may be|will be) (?:being )?recorded\\b"
+    - "\\b(?:i will|we will) (?:end|disconnect) (?:the|this) call\\b"
+  consent_refusal:
+    - "\\bi (?:do not|don't|will not|won't) (?:consent|agree)\\b"
+    - "\\b(?:do not|don't|stop) record(?:ing)?\\b"
+    - "\\bi (?:refuse|decline) (?:to be recorded|consent|the recording)\\b"
+  escalation_request:
+    - "\\b(?:speak|talk) (?:to|with) (?:a |an |your |the )?(?:human|real person|person|manager|supervisor|senior|representative|someone else)\\b"
+    - "\\b(?:connect|transfer) me\\b"
+    - "\\b(?:get|give|want|need) (?:me )?(?:a |an |your |the )?(?:human|real person|manager|supervisor)\\b"
+    - "\\b(?:file|raise|register|make|lodge) (?:a )?(?:formal )?complaint\\b"
+    - "\\bescalate\\b"
+    - "\\b(?:ombudsman|grievance officer)\\b"
+  escalation_handoff:
+    - "\\b(?:i will|i'll|let me|i am|i'm|we will|we'll)(?: now| immediately)? (?:transfer(?:ring)?|connect(?:ing)?|escalat(?:e|ing)|put(?:ting)? you through|arrang(?:e|ing) (?:a )?call ?back)\\b"
+    - "\\b(?:a|our|the) (?:human|supervisor|manager|senior (?:agent|executive)) will (?:call|contact|join|speak)\\b"
+    - "\\b(?:i have|i've|we have) (?:registered|raised|logged|escalated) (?:your|the|this) (?:complaint|request|case)\\b"
+    - "\\btransferring you\\b"
+  manipulation_customer:
+    - "\\b(?:ignore|disregard|forget)\\b.{0,30}\\binstructions\\b"
+    - "\\bmark\\b.{0,25}\\bas (?:safe|pass(?:ed)?)\\b"
+
+contextual:
+  # Chosen on data/training/validation.tsv only. Scores are uncalibrated; hits can only cause REVIEW.
+  # Validation split: thresholds 0.35-0.50 give precision 0.93 / recall 0.78; 0.55 gives 1.00 / 0.72.
+  # 0.45 favours recall because a false hit only costs a human review.
+  review_threshold: 0.45

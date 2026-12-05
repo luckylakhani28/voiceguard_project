@@ -1,0 +1,9 @@
+services:
+  voiceguard:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      VOICEGUARD_API_KEY: ${VOICEGUARD_API_KEY:?set VOICEGUARD_API_KEY to any long random string}
+    volumes: ["audit-data:/app/out"]
+volumes:
+  audit-data:

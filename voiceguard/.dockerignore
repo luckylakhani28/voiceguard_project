@@ -1,0 +1,11 @@
+**
+!requirements.txt
+!src/**
+!configs/**
+!data/samples/**
+!data/training/**
+!data/evaluation/**
+!web/**
+!benchmarks/*.json
+**/__pycache__
+**/*.egg-info

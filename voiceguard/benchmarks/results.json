@@ -1,0 +1,213 @@
+{
+  "environment": {
+    "measured_at": "2026-12-05T18:36:40+00:00",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logical_cpus": 2,
+    "ram_gb": 7.8,
+    "os": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "dependencies": {
+      "pydantic": "2.14.4",
+      "pydantic-core": "2.50.5",
+      "pyyaml": "6.0.4",
+      "fastapi": "0.165.0"
+    },
+    "policy_version": "2.0.0+aeb8d382",
+    "detector_version": "2.0.0+8c4f2af35e26",
+    "seed": 2026,
+    "chunk_size": 200
+  },
+  "engine": [
+    {
+      "calls": 1000,
+      "audit_seconds": 1.229,
+      "calls_per_second": 813.8,
+      "avg_ms": 1.229,
+      "p50_ms": 1.056,
+      "p95_ms": 2.005,
+      "p99_ms": 6.323,
+      "max_ms": 13.247,
+      "errors": 0,
+      "error_rate": 0.0,
+      "decisions": {
+        "PASS": 792,
+        "REVIEW": 26,
+        "FAIL": 182
+      },
+      "conversations_by_policy": {
+        "P001": 51,
+        "P003": 27,
+        "P004": 13,
+        "P005": 31,
+        "P006": 34,
+        "P007": 7,
+        "P009": 16,
+        "P010": 15,
+        "P011": 14,
+        "P012": 11,
+        "P013": 10
+      },
+      "peak_memory_mb_so_far": 40.3
+    },
+    {
+      "calls": 10000,
+      "audit_seconds": 10.837,
+      "calls_per_second": 922.8,
+      "avg_ms": 1.084,
+      "p50_ms": 0.932,
+      "p95_ms": 1.792,
+      "p99_ms": 5.893,
+      "max_ms": 12.313,
+      "errors": 0,
+      "error_rate": 0.0,
+      "decisions": {
+        "PASS": 7955,
+        "REVIEW": 236,
+        "FAIL": 1809
+      },
+      "conversations_by_policy": {
+        "P001": 519,
+        "P003": 269,
+        "P004": 116,
+        "P005": 243,
+        "P006": 374,
+        "P007": 121,
+        "P009": 129,
+        "P010": 120,
+        "P011": 125,
+        "P012": 135,
+        "P013": 136
+      },
+      "peak_memory_mb_so_far": 43.2
+    },
+    {
+      "calls": 100000,
+      "audit_seconds": 102.362,
+      "calls_per_second": 976.9,
+      "avg_ms": 1.024,
+      "p50_ms": 0.891,
+      "p95_ms": 1.66,
+      "p99_ms": 5.776,
+      "max_ms": 17.4,
+      "errors": 0,
+      "error_rate": 0.0,
+      "decisions": {
+        "PASS": 79822,
+        "REVIEW": 2490,
+        "FAIL": 17688
+      },
+      "conversations_by_policy": {
+        "P001": 4966,
+        "P003": 2455,
+        "P004": 1287,
+        "P005": 2524,
+        "P006": 3824,
+        "P007": 1281,
+        "P009": 1217,
+        "P010": 1223,
+        "P011": 1218,
+        "P012": 1376,
+        "P013": 1279
+      },
+      "peak_memory_mb_so_far": 46.6
+    }
+  ],
+  "pipeline": [
+    {
+      "calls": 1000,
+      "workers": 1,
+      "persisted": true,
+      "seconds": 1.163,
+      "calls_per_second": 859.6,
+      "errors": 0,
+      "rejected": 0,
+      "db_mb": 1.55,
+      "chain_verified": true
+    },
+    {
+      "calls": 10000,
+      "workers": 1,
+      "persisted": true,
+      "seconds": 12.038,
+      "calls_per_second": 830.7,
+      "errors": 0,
+      "rejected": 0,
+      "db_mb": 14.99,
+      "chain_verified": true
+    },
+    {
+      "calls": 100000,
+      "workers": 1,
+      "persisted": true,
+      "seconds": 122.593,
+      "calls_per_second": 815.7,
+      "errors": 0,
+      "rejected": 0,
+      "db_mb": 149.64,
+      "chain_verified": true
+    }
+  ],
+  "workers": [
+    {
+      "calls": 10000,
+      "workers": 1,
+      "persisted": true,
+      "seconds": 11.743,
+      "calls_per_second": 851.6,
+      "errors": 0,
+      "rejected": 0,
+      "db_mb": 14.99,
+      "chain_verified": true
+    },
+    {
+      "calls": 10000,
+      "workers": 2,
+      "persisted": true,
+      "seconds": 5.749,
+      "calls_per_second": 1739.3,
+      "errors": 0,
+      "rejected": 0,
+      "db_mb": 14.99,
+      "chain_verified": true
+    },
+    {
+      "calls": 10000,
+      "workers": 4,
+      "persisted": true,
+      "seconds": 6.062,
+      "calls_per_second": 1649.7,
+      "errors": 0,
+      "rejected": 0,
+      "db_mb": 14.99,
+      "chain_verified": true
+    }
+  ],
+  "persistence": [
+    {
+      "calls": 10000,
+      "workers": 1,
+      "persisted": false,
+      "seconds": 11.051,
+      "calls_per_second": 904.9,
+      "errors": 0,
+      "rejected": 0
+    },
+    {
+      "calls": 10000,
+      "workers": 1,
+      "persisted": true,
+      "seconds": 12.267,
+      "calls_per_second": 815.2,
+      "errors": 0,
+      "rejected": 0,
+      "db_mb": 14.99,
+      "chain_verified": true
+    }
+  ],
+  "duplicates": {
+    "resubmitted": 10000,
+    "seconds": 10.968,
+    "detected_duplicates": 10000,
+    "new_records": 0
+  }
+}

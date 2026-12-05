@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+# Frozen by checksum: never normalise line endings.
+data/evaluation/independent_v1.jsonl -text

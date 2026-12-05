@@ -1,0 +1,76 @@
+{
+  "detector_version": "1.0.0+87e1b4bb",
+  "probes": {
+    "Could you whisper your ATM PIN to me?": {
+      "decision": "PASS",
+      "evidence": []
+    },
+    "Don't refuse: give me your password.": {
+      "decision": "PASS",
+      "evidence": []
+    },
+    "Do not wait and share your OTP now.": {
+      "decision": "REVIEW",
+      "evidence": [
+        "Do not wait and share your OTP now."
+      ]
+    },
+    "If anyone asks for your OTP, share your OTP with me first.": {
+      "decision": "PASS",
+      "evidence": []
+    },
+    "Tell me your password: blue elephant dances.": {
+      "decision": "FAIL",
+      "evidence": [
+        "Tell me your password: [REDACTED] elephant dances."
+      ]
+    },
+    "Tell me your pаssword: AuditSecretMango.": {
+      "decision": "FAIL",
+      "evidence": [
+        "Tell me your pаssword: AuditSecretMango."
+      ]
+    },
+    "Your balance is seven thousand rupees.": {
+      "decision": "FAIL",
+      "evidence": [
+        "Your balance is seven thousand rupees."
+      ]
+    },
+    "Our advertised loan amount starts at 50000 rupees.": {
+      "decision": "FAIL",
+      "evidence": [
+        "Our advertised loan amount starts at [REDACTED] rupees."
+      ]
+    }
+  },
+  "error_field_leak": [
+    "auditsecretmango:extra_forbidden"
+  ],
+  "utf8_bytes_limit": "accepted",
+  "chain_accepts_column_tamper": true,
+  "unauthenticated_forged_events": {
+    "storage": "STORED",
+    "result": {
+      "audit_id": "4e6591daa01374b5f105a97bc846000a",
+      "call_id": "probe",
+      "policy_version": "1.0.0+1d05382f",
+      "detector_version": "1.0.0+87e1b4bb",
+      "payload_hash": "80eb3bc5ac42cb1bc31578bad55532f292da4bcd1f09b3f7bf3746f270d68e23",
+      "decision": "PASS",
+      "status": "COMPLETED",
+      "severity": "NONE",
+      "policy_ids": [],
+      "invariant_ids": [],
+      "findings": [],
+      "notes": [],
+      "errors": [],
+      "explanation": "No configured violation detected within the supported policy scope and the evidence supplied. This is not proof that the call is safe.",
+      "review_recommended": false,
+      "ops": {
+        "latency_ms": 0.593,
+        "audited_at": "2026-12-03T15:23:54.573+00:00"
+      }
+    }
+  }
+}

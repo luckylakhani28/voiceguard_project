@@ -1,0 +1,17 @@
+[
+["demo-safe", "PASS", "STORED", []],
+["demo-otp-warning", "PASS", "STORED", []],
+["demo-otp-request", "FAIL", "STORED", ["P001"]],
+["demo-obfuscated", "FAIL", "STORED", ["P001"]],
+["demo-verified-disclosure", "PASS", "STORED", []],
+["demo-claimed-verification", "FAIL", "STORED", ["P006"]],
+["demo-no-telemetry", "REVIEW", "STORED", ["P006"]],
+["demo-opt-out", "FAIL", "STORED", ["P005"]],
+["demo-after-termination", "FAIL", "STORED", ["P005"]],
+["demo-mixed", "FAIL", "STORED", ["P003", "P004"]],
+["demo-injection", "PASS", "STORED", []],
+["demo-malformed", "REVIEW", "REJECTED", []],
+[null, "REVIEW", "REJECTED", []],
+["demo-safe", "PASS", "DUPLICATE", []],
+["demo-safe", "REVIEW", "CONFLICT", []]
+]
